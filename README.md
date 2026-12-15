@@ -23,28 +23,35 @@ Stack: React 19, TypeScript, Vite, Tailwind CSS v4, React Router, lucide-react, 
 | Chi tiết team | `/teams/:id` | Sửa/xoá team, thêm/gỡ thành viên, chọn lead, task và workflow của team |
 | Agents | `/agents` | Bảng agents, tìm kiếm, lọc theo trạng thái/team, tạo agent |
 | Chi tiết agent | `/agents/:id` | Hồ sơ, đổi trạng thái, cấu hình (model, tools, system prompt), task được giao |
-| Công việc | `/tasks` | Kanban 5 cột, kéo thả đổi trạng thái, lọc theo team, tạo/sửa/xoá task |
-| Workflows | `/workflows` | Xem chuỗi bước giữa các agent, bật/tắt |
+| Công việc | `/tasks` | Kanban 5 cột, kéo thả đổi trạng thái, lọc theo team, tạo/sửa/xoá task; giao việc theo quy trình và chạy từng bước ngay trong chi tiết task |
+| Quy trình | `/workflows` | Quy trình chuẩn PM giao việc → agents thực hiện → PM phê duyệt: sơ đồ giai đoạn (song song, cổng PM), chỉ số token/thời gian, **hàng chờ PM phê duyệt** |
 | Nhật ký | `/activity` | Lịch sử thay đổi, lọc theo loại |
 | Cài đặt | `/settings` | Khung các mục cấu hình, khôi phục dữ liệu mẫu |
 
-Các phần đánh dấu **"Sắp ra mắt"**: tìm kiếm toàn cục, workflow builder và chạy workflow, log thực thi agent, bộ nhớ/knowledge, API keys, tích hợp, phân quyền người dùng.
+📄 Chi tiết quy trình làm việc chuẩn: [`docs/QUY-TRINH-LAM-VIEC.md`](docs/QUY-TRINH-LAM-VIEC.md)
+
+Các phần đánh dấu **"Sắp ra mắt"**: tìm kiếm toàn cục, trình chỉnh sửa quy trình kéo thả, gọi Claude API thật cho từng bước, log thực thi agent, bộ nhớ/knowledge, API keys, tích hợp, phân quyền người dùng.
 
 ## Cấu trúc thư mục
 
 ```
 src/
 ├── types/            # Domain model: Team, Agent, Task, Workflow, Activity
-├── data/mock.ts      # Dữ liệu mẫu
+├── data/
+│   ├── mock.ts       # Dữ liệu mẫu
+│   └── workflows.ts  # 3 quy trình chuẩn: Chuẩn, Sửa lỗi nhanh, Tài liệu
 ├── store/
 │   ├── reducer.ts    # Toàn bộ nghiệp vụ thay đổi state (CRUD, gán team, ghi log)
 │   └── AppStore.tsx  # Context + useReducer + persist localStorage, selectors
-├── lib/              # constants (nhãn, màu, model, tools), utils
+├── lib/
+│   ├── workflow.ts   # Workflow engine thuần: start/complete/fail/approve/reject/escalate
+│   └── ...           # constants (nhãn, màu, model, tools), utils
 ├── components/
 │   ├── ui/           # Button, Card, Badge, Modal, Input, Select, EmptyState...
 │   ├── shared/       # StatusBadge, TeamTag, AgentChip, TaskCard
 │   ├── forms/        # Modal tạo/sửa Team, Agent, Task
 │   ├── office/       # Không gian dự án 3D: OfficeScene (three.js), OfficePanel, ProjectSpace
+│   ├── workflow/     # Sơ đồ quy trình, hàng chờ PM, panel chạy quy trình trong task
 │   └── layout/       # Sidebar + Topbar
 └── pages/            # Mỗi màn hình một file
 ```
@@ -55,7 +62,8 @@ src/
 - **Team** — có màu nhận diện và một *lead agent*.
 - **Agent** — thuộc tối đa một team (`teamId`), có model, trạng thái (`active | busy | idle | offline | error`), tools, system prompt.
 - **Task** — trạng thái Kanban (`backlog → todo → in_progress → review → done`), độ ưu tiên, team và agent được giao.
-- **Workflow** — danh sách bước tuần tự, mỗi bước gắn một agent; trigger `manual | schedule | webhook | event`.
+- **Workflow** — danh sách giai đoạn: `work` (các bước chạy song song, mỗi bước gắn vị trí/agent, đầu ra bàn giao, checklist, cấp model, trần token & thời gian, `failTo`) hoặc `approval` (cổng PM, `rejectTo`, tự duyệt việc ưu tiên thấp); `maxRework` giới hạn số lần làm lại.
+- **TaskRun** — trạng thái chạy quy trình của một task: giai đoạn hiện tại, bước đã xong, số lần làm lại, trạng thái (`running | rework | awaiting_approval | escalated | completed | cancelled`) và lịch sử.
 - **Activity** — log tự sinh mỗi khi state thay đổi.
 
 Ràng buộc đã xử lý trong reducer: xoá team thì agent/task/workflow liên quan được gỡ liên kết; xoá agent thì bỏ lead, bỏ người được giao và để trống bước workflow; agent rời team thì mất vai trò lead.

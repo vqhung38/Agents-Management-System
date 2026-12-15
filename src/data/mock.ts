@@ -1,10 +1,12 @@
-import type { AppState } from '@/types'
+import type { AppState, Task, Workflow } from '@/types'
+import { approve, completeStep, failStep, startRun, type EngineCtx } from '@/lib/workflow'
+import { WORKFLOWS } from './workflows'
 
 const d = (daysAgo: number, hoursAgo = 0) =>
   new Date(Date.now() - daysAgo * 86400_000 - hoursAgo * 3600_000).toISOString()
 
 /** Dữ liệu mẫu — sẽ được thay bằng API thật ở giai đoạn sau */
-export const mockState: AppState = {
+const baseState: AppState = {
   office: {
     projectName: 'Agent Hub v1.0',
     seats: {
@@ -51,6 +53,8 @@ export const mockState: AppState = {
     { id: 'task_p5', title: 'Thiết kế schema database', description: '', status: 'todo', priority: 'high', teamId: 'team_product', assigneeId: 'agent_vault', createdAt: d(2) },
     { id: 'task_p6', title: 'Test case cho luồng giao việc', description: '', status: 'todo', priority: 'medium', teamId: 'team_product', assigneeId: 'agent_probe', createdAt: d(1) },
     { id: 'task_p7', title: 'Tài liệu hướng dẫn cài đặt', description: '', status: 'backlog', priority: 'low', teamId: 'team_product', assigneeId: 'agent_scribe', createdAt: d(4) },
+    { id: 'task_p8', title: 'Lỗi nhãn 3D bị che khi xoay', description: 'Nhãn PM chồng lên bảng dự án.', status: 'todo', priority: 'medium', teamId: 'team_product', assigneeId: null, createdAt: d(0, 4) },
+    { id: 'task_p9', title: 'Trang quản lý Team', description: '', status: 'todo', priority: 'high', teamId: 'team_product', assigneeId: null, createdAt: d(6) },
     { id: 'task_1', title: 'Phân tích 5 đối thủ cạnh tranh', description: '', status: 'in_progress', priority: 'high', teamId: 'team_research', assigneeId: 'agent_scout', createdAt: d(3) },
     { id: 'task_2', title: 'Báo cáo xu hướng AI Q4', description: '', status: 'review', priority: 'medium', teamId: 'team_research', assigneeId: 'agent_atlas', createdAt: d(5) },
     { id: 'task_3', title: 'Dashboard số liệu người dùng', description: '', status: 'todo', priority: 'medium', teamId: 'team_research', assigneeId: 'agent_sage', createdAt: d(1) },
@@ -61,21 +65,7 @@ export const mockState: AppState = {
     { id: 'task_8', title: 'Viết bài blog ra mắt sản phẩm', description: '', status: 'backlog', priority: 'medium', teamId: 'team_content', assigneeId: 'agent_quill', createdAt: d(1) },
     { id: 'task_9', title: 'Chuẩn hoá quy trình escalate', description: '', status: 'backlog', priority: 'low', teamId: null, assigneeId: null, createdAt: d(6) },
   ],
-  workflows: [
-    { id: 'wf_1', name: 'Báo cáo nghiên cứu hàng tuần', description: 'Thu thập → phân tích → tổng hợp báo cáo.', teamId: 'team_research', trigger: 'schedule', enabled: true, steps: [
-      { id: 's1', agentId: 'agent_scout', action: 'Thu thập tin tức' },
-      { id: 's2', agentId: 'agent_sage', action: 'Phân tích dữ liệu' },
-      { id: 's3', agentId: 'agent_atlas', action: 'Viết báo cáo' },
-    ] },
-    { id: 'wf_2', name: 'Pipeline review code', description: 'Tự động review khi có PR mới.', teamId: 'team_dev', trigger: 'webhook', enabled: true, steps: [
-      { id: 's1', agentId: 'agent_bolt', action: 'Chạy test' },
-      { id: 's2', agentId: 'agent_forge', action: 'Review & approve' },
-    ] },
-    { id: 'wf_3', name: 'Xử lý ticket mới', description: 'Phân loại và chuyển ticket đến đúng agent.', teamId: 'team_support', trigger: 'event', enabled: false, steps: [
-      { id: 's1', agentId: 'agent_hermes', action: 'Phân loại' },
-      { id: 's2', agentId: 'agent_echo', action: 'Phản hồi khách hàng' },
-    ] },
-  ],
+  workflows: WORKFLOWS,
   activities: [
     { id: 'a1', kind: 'agent', message: 'Pixel gặp lỗi khi chạy tool "browser"', timestamp: d(0, 0.3) },
     { id: 'a2', kind: 'task', message: 'Echo bắt đầu task "Trả lời ticket hoàn tiền"', timestamp: d(0, 1) },
@@ -85,3 +75,38 @@ export const mockState: AppState = {
     { id: 'a6', kind: 'team', message: 'Team "Content & Marketing" được tạo', timestamp: d(8) },
   ],
 }
+
+/* ---------- Dựng sẵn trạng thái quy trình cho một số task (chạy qua chính workflow engine) ---------- */
+type Op = (t: Task, wf: Workflow, ctx: EngineCtx) => Task
+const done = (stepId: string, note?: string): Op => (t, wf, c) => completeStep(t, wf, stepId, c, note)
+const ok = (note?: string): Op => (t, wf, c) => approve(t, wf, c, note)
+const fail = (stepId: string, note?: string): Op => (t, wf, c) => failStep(t, wf, stepId, c, note)
+
+function seedRuns(state: AppState, plan: Record<string, [string, Op[]]>): AppState {
+  const ctx: EngineCtx = { office: state.office, agents: state.agents }
+  return {
+    ...state,
+    tasks: state.tasks.map((t) => {
+      const p = plan[t.id]
+      if (!p) return t
+      const wf = state.workflows.find((w) => w.id === p[0])!
+      return p[1].reduce((task, op) => op(task, wf, ctx), startRun(t, wf, ctx))
+    }),
+  }
+}
+
+const brief = done('sp_brief')
+export const mockState: AppState = seedRuns(baseState, {
+  // Chờ PM duyệt yêu cầu (cổng 1)
+  task_p2: ['wf_standard', [brief, done('sp_analysis', '6 user stories, 2 câu hỏi mở')]],
+  // Stage song song: Thiết kế xong, Kiến trúc còn đang làm
+  task_p3: ['wf_standard', [brief, done('sp_analysis'), ok(), done('sp_design', 'Wireframe 3 màn hình')]],
+  // Đang lập trình
+  task_p4: ['wf_standard', [brief, done('sp_analysis'), ok(), done('sp_design'), done('sp_arch'), ok('Dùng REST, phân trang cursor')]],
+  // Chờ PM nghiệm thu (cổng 3)
+  task_p9: ['wf_standard', [brief, done('sp_analysis'), ok(), done('sp_design'), done('sp_arch'), ok(), done('sp_dev'), done('sp_qa', '42/42 test pass'), done('sp_docs')]],
+  // Luồng nhanh: QA trả lỗi về Lập trình → đang làm lại
+  task_p8: ['wf_fast', [done('fp_dev'), fail('fp_qa', 'Vẫn chồng khi xoay > 45°')]],
+  // Tài liệu ưu tiên thấp: tự động duyệt → hoàn thành
+  task_p7: ['wf_docs', [done('dp_write'), done('dp_review')]],
+})

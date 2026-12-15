@@ -1,5 +1,6 @@
 import type { Agent, AppState, Activity, ActivityKind, ID, SeatRole, Task, Team, Workflow } from '@/types'
 import { SEAT_ROLES } from '@/lib/constants'
+import * as engine from '@/lib/workflow'
 import { now, uid } from '@/lib/utils'
 
 export type Action =
@@ -14,6 +15,13 @@ export type Action =
   | { type: 'workflow/delete'; id: ID }
   | { type: 'workflow/toggle'; id: ID }
   | { type: 'office/assign'; role: SeatRole; agentId: ID | null }
+  | { type: 'run/start'; taskId: ID; workflowId: ID }
+  | { type: 'run/completeStep'; taskId: ID; stepId: ID; note?: string }
+  | { type: 'run/failStep'; taskId: ID; stepId: ID; note?: string }
+  | { type: 'run/approve'; taskId: ID; note?: string }
+  | { type: 'run/reject'; taskId: ID; note?: string }
+  | { type: 'run/extend'; taskId: ID; note?: string }
+  | { type: 'run/cancel'; taskId: ID; note?: string }
   | { type: 'state/reset'; state: AppState }
 
 const upsert = <T extends { id: ID }>(list: T[], item: T) =>
@@ -68,7 +76,10 @@ export function reducer(state: AppState, action: Action): AppState {
         tasks: state.tasks.map((t) => (t.assigneeId === action.id ? { ...t, assigneeId: null } : t)),
         workflows: state.workflows.map((w) => ({
           ...w,
-          steps: w.steps.map((s) => (s.agentId === action.id ? { ...s, agentId: null } : s)),
+          stages: w.stages.map((st) => ({
+            ...st,
+            steps: st.steps.map((s) => (s.agentId === action.id ? { ...s, agentId: null } : s)),
+          })),
         })),
         activities: log(state, 'agent', `Agent ${agent?.name} đã bị xoá`),
       }
@@ -131,7 +142,58 @@ export function reducer(state: AppState, action: Action): AppState {
         activities: log(state, 'agent', agent ? `${agent.name} được xếp vào vị trí ${label}` : `Vị trí ${label} để trống`),
       }
     }
+    case 'run/start':
+    case 'run/completeStep':
+    case 'run/failStep':
+    case 'run/approve':
+    case 'run/reject':
+    case 'run/extend':
+    case 'run/cancel':
+      return runReducer(state, action)
     case 'state/reset':
       return action.state
+  }
+}
+
+/* ---------------- Workflow run: uỷ quyền cho engine thuần ---------------- */
+type RunAction = Extract<Action, { type: `run/${string}` }>
+
+const RUN_LOG: Record<RunAction['type'], (title: string, wf: string) => string> = {
+  'run/start': (t, wf) => `Task "${t}" được giao theo quy trình "${wf}"`,
+  'run/completeStep': (t) => `Task "${t}" hoàn thành một bước`,
+  'run/failStep': (t) => `Task "${t}" bị trả về để sửa`,
+  'run/approve': (t) => `PM phê duyệt "${t}"`,
+  'run/reject': (t) => `PM yêu cầu làm lại "${t}"`,
+  'run/extend': (t) => `PM cho phép làm lại thêm "${t}"`,
+  'run/cancel': (t) => `Quy trình của "${t}" bị dừng`,
+}
+
+function runReducer(state: AppState, action: RunAction): AppState {
+  const task = state.tasks.find((t) => t.id === action.taskId)
+  if (!task) return state
+  const wfId = action.type === 'run/start' ? action.workflowId : task.run?.workflowId
+  const wf = state.workflows.find((w) => w.id === wfId)
+  if (!wf) return state
+  const ctx: engine.EngineCtx = { office: state.office, agents: state.agents }
+
+  let next: Task
+  switch (action.type) {
+    case 'run/start': next = engine.startRun(task, wf, ctx); break
+    case 'run/completeStep': next = engine.completeStep(task, wf, action.stepId, ctx, action.note); break
+    case 'run/failStep': next = engine.failStep(task, wf, action.stepId, ctx, action.note); break
+    case 'run/approve': next = engine.approve(task, wf, ctx, action.note); break
+    case 'run/reject': next = engine.reject(task, wf, ctx, action.note); break
+    case 'run/extend': next = engine.extend(task, wf, ctx, action.note); break
+    case 'run/cancel': next = engine.cancelRun(task, ctx, action.note); break
+  }
+  if (next === task) return state
+
+  let message = RUN_LOG[action.type](task.title, wf.name)
+  if (next.run?.status === 'completed' && task.run?.status !== 'completed') message = `Task "${task.title}" hoàn thành quy trình`
+  if (next.run?.status === 'escalated' && task.run?.status !== 'escalated') message = `Task "${task.title}" vượt số lần làm lại — escalate lên PM`
+  return {
+    ...state,
+    tasks: state.tasks.map((t) => (t.id === task.id ? next : t)),
+    activities: log(state, 'workflow', message),
   }
 }

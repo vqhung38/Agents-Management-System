@@ -9,7 +9,7 @@ import { reducer, type Action } from './reducer'
  * mà không cần đổi các component.
  */
 // Tăng version khi đổi cấu trúc dữ liệu để bỏ dữ liệu cũ không tương thích
-const STORAGE_KEY = 'ams:state:v2'
+const STORAGE_KEY = 'ams:state:v3'
 
 function load(): AppState {
   try {

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, Bot, CheckCircle2, ClipboardList, Users } from 'lucide-react'
+import { AlertTriangle, ArrowRight, ShieldCheck, Bot, CheckCircle2, ClipboardList, Users } from 'lucide-react'
 import type { AgentStatus } from '@/types'
 import { Avatar, Card, CardHeader, PageHeader } from '@/components/ui'
 import { TeamTag } from '@/components/shared'
@@ -7,6 +7,7 @@ import { AGENT_STATUS, TASK_STATUS, TASK_STATUS_ORDER, TEAM_COLORS } from '@/lib
 import { cn, timeAgo } from '@/lib/utils'
 import { useLookups, useStore } from '@/store/AppStore'
 import { ProjectSpace } from '@/components/office/ProjectSpace'
+import { isPendingPM } from '@/components/workflow/ApprovalInbox'
 
 function Stat({ label, value, icon, hint, tone }: { label: string; value: number | string; icon: React.ReactNode; hint?: string; tone: string }) {
   return (
@@ -51,6 +52,16 @@ export function DashboardPage() {
             </p>
           </div>
         </div>
+      )}
+
+      {state.tasks.some(isPendingPM) && (
+        <Link to="/workflows" className="mb-6 flex items-center gap-3 rounded-xl bg-indigo-50 p-4 text-sm ring-1 ring-indigo-200 hover:bg-indigo-100/70">
+          <ShieldCheck className="shrink-0 text-indigo-500" size={18} />
+          <span className="flex-1 text-indigo-900">
+            <b>{state.tasks.filter(isPendingPM).length} công việc</b> đang chờ PM phê duyệt
+          </span>
+          <span className="flex items-center gap-1 font-medium text-indigo-600">Mở hàng chờ <ArrowRight size={14} /></span>
+        </Link>
       )}
 
       <ProjectSpace />

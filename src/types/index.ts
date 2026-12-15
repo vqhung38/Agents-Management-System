@@ -44,13 +44,49 @@ export interface Task {
   teamId: ID | null
   assigneeId: ID | null
   createdAt: string
+  /** Quy trình đang chạy cho công việc này (nếu có) */
+  run?: TaskRun
 }
+
+/* ===================== Quy trình (Workflow) ===================== */
+
+/** Cấp model theo độ khó công việc: dùng model rẻ/nhanh cho việc đơn giản, model mạnh cho việc khó */
+export type ModelTier = 'fast' | 'balanced' | 'deep'
 
 export interface WorkflowStep {
   id: ID
+  name: string
+  /** Vị trí đảm nhận — agent được lấy từ không gian dự án (office.seats) */
+  role: SeatRole | null
+  /** Chỉ định cứng một agent (ưu tiên hơn role) */
   agentId: ID | null
-  action: string
+  description: string
+  /** Đầu ra bàn giao cho bước sau (handoff packet) — chỉ truyền những thứ này, không truyền toàn bộ hội thoại */
+  outputs: string[]
+  /** Definition of Done: agent tự kiểm trước khi bàn giao */
+  checklist: string[]
+  modelTier: ModelTier
+  /** Ngân sách token (nghìn tokens) */
+  tokenBudget: number
+  /** Thời gian tối đa (phút) trước khi cảnh báo / escalate */
+  timeoutMin: number
+  /** Bước kiểm tra (VD: QA) có thể trả việc về một giai đoạn trước, không cần qua PM */
+  failTo?: ID
 }
+
+export interface WorkflowStage {
+  id: ID
+  name: string
+  /** work = các bước trong stage chạy SONG SONG; approval = cổng phê duyệt của PM */
+  kind: 'work' | 'approval'
+  steps: WorkflowStep[]
+  /** approval: khi PM từ chối thì quay về stage nào */
+  rejectTo?: ID
+  /** approval: tự động duyệt cho công việc ưu tiên thấp để tiết kiệm thời gian PM */
+  autoApprove?: 'never' | 'low_priority'
+}
+
+export type WorkflowLane = 'full' | 'fast' | 'docs' | 'custom'
 
 export interface Workflow {
   id: ID
@@ -59,7 +95,35 @@ export interface Workflow {
   teamId: ID | null
   trigger: 'manual' | 'schedule' | 'webhook' | 'event'
   enabled: boolean
-  steps: WorkflowStep[]
+  lane: WorkflowLane
+  /** Tổng số lần làm lại tối đa (từ chối + trả lỗi) trước khi escalate lên PM */
+  maxRework: number
+  stages: WorkflowStage[]
+}
+
+export type RunStatus = 'running' | 'rework' | 'awaiting_approval' | 'escalated' | 'completed' | 'cancelled'
+
+export interface RunEvent {
+  id: ID
+  at: string
+  type: 'started' | 'step_done' | 'step_failed' | 'approved' | 'auto_approved' | 'rejected' | 'escalated' | 'extended' | 'completed' | 'cancelled'
+  stageId: ID | null
+  stepId?: ID
+  by: string
+  note?: string
+}
+
+/** Trạng thái thực thi một quy trình gắn với một công việc */
+export interface TaskRun {
+  workflowId: ID
+  stageIndex: number
+  /** Các bước đã xong trong stage hiện tại */
+  stepsDone: ID[]
+  reworkCount: number
+  status: RunStatus
+  /** Khi escalate: stage sẽ quay về nếu PM cho làm lại thêm */
+  returnTo?: number
+  history: RunEvent[]
 }
 
 export type ActivityKind = 'team' | 'agent' | 'task' | 'workflow' | 'system'

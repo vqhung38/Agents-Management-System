@@ -1,4 +1,4 @@
-import type { AgentStatus, SeatRole, TaskPriority, TaskStatus, TeamColor } from '@/types'
+import type { AgentStatus, ModelTier, RunStatus, SeatRole, TaskPriority, TaskStatus, TeamColor, WorkflowLane } from '@/types'
 
 export const AGENT_STATUS: Record<AgentStatus, { label: string; dot: string; badge: string; hex: string }> = {
   active: { label: 'Hoạt động', dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', hex: '#10b981' },
@@ -57,3 +57,39 @@ export const SEAT_ROLES: Record<SeatRole, { label: string; title: string; hex: s
   documentation: { label: 'Tài liệu', title: 'Technical Writer', hex: '#8b5cf6', description: 'Viết tài liệu kỹ thuật, hướng dẫn sử dụng và release notes.' },
 }
 export const TEAM_SEAT_ORDER: SeatRole[] = ['analysis', 'design', 'development', 'architecture', 'testing', 'documentation']
+
+/* ---------------- Quy trình ---------------- */
+
+export const MODEL_TIER: Record<ModelTier, { label: string; model: string; badge: string; hint: string }> = {
+  fast: { label: 'Nhanh', model: 'claude-haiku-5-5', badge: 'bg-sky-50 text-sky-700 ring-sky-600/20', hint: 'Việc lặp lại, định dạng, tóm tắt' },
+  balanced: { label: 'Cân bằng', model: 'claude-sonnet-5-5', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', hint: 'Phần lớn công việc chuyên môn' },
+  deep: { label: 'Chuyên sâu', model: 'claude-opus-5-5', badge: 'bg-violet-50 text-violet-700 ring-violet-600/20', hint: 'Quyết định, kiến trúc, việc khó' },
+}
+
+export const RUN_STATUS: Record<RunStatus, { label: string; badge: string }> = {
+  running: { label: 'Đang thực hiện', badge: 'bg-amber-50 text-amber-700 ring-amber-600/20' },
+  rework: { label: 'Đang làm lại', badge: 'bg-orange-50 text-orange-700 ring-orange-600/20' },
+  awaiting_approval: { label: 'Chờ PM duyệt', badge: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20' },
+  escalated: { label: 'Cần PM xử lý', badge: 'bg-rose-50 text-rose-700 ring-rose-600/20' },
+  completed: { label: 'Hoàn thành', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' },
+  cancelled: { label: 'Đã dừng', badge: 'bg-slate-100 text-slate-600 ring-slate-500/20' },
+}
+
+export const LANE_LABEL: Record<WorkflowLane, string> = {
+  full: 'Tính năng đầy đủ',
+  fast: 'Luồng nhanh',
+  docs: 'Tài liệu',
+  custom: 'Tuỳ chỉnh',
+}
+
+/** Nguyên tắc tối ưu thời gian & tài nguyên cho đội AI Agents */
+export const OPTIMIZATION_PRINCIPLES = [
+  { title: 'Song song hoá', desc: 'Thiết kế ‖ Kiến trúc và Kiểm thử ‖ Tài liệu chạy cùng lúc — rút ngắn đường găng.' },
+  { title: 'Chọn model theo độ khó', desc: 'Haiku cho việc lặp lại, Sonnet cho phần lớn công việc, Opus chỉ cho quyết định & kiến trúc.' },
+  { title: 'Bàn giao tối giản', desc: 'Mỗi bước chỉ nhận đầu ra (handoff packet) của bước trước, không mang theo cả hội thoại — giảm token.' },
+  { title: 'Ngân sách & timeout', desc: 'Mỗi bước có trần token và thời gian; vượt trần thì dừng và báo PM thay vì chạy tiếp.' },
+  { title: 'Giới hạn vòng làm lại', desc: 'Từ chối / trả lỗi bị giới hạn số lần; quá ngưỡng thì escalate lên PM để tránh vòng lặp tốn kém.' },
+  { title: 'Tự kiểm trước bàn giao', desc: 'Checklist Definition of Done ở mỗi bước giúp phát hiện lỗi sớm, giảm số lần PM phải từ chối.' },
+  { title: 'Duyệt theo rủi ro', desc: 'Cổng trung gian tự duyệt cho việc ưu tiên thấp; nghiệm thu cuối luôn cần PM.' },
+  { title: 'QA trả việc trực tiếp', desc: 'Kiểm thử trả lỗi thẳng về Lập trình, không cần chờ PM — PM chỉ xem kết quả cuối.' },
+]

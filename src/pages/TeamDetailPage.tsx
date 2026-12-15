@@ -125,7 +125,7 @@ export function TeamDetailPage() {
                     <p className="text-sm font-medium">{w.name}</p>
                     <span className={cn('h-2 w-2 rounded-full', w.enabled ? 'bg-emerald-500' : 'bg-slate-300')} />
                   </div>
-                  <p className="text-xs text-slate-500">{TRIGGER_LABEL[w.trigger]} · {w.steps.length} bước</p>
+                  <p className="text-xs text-slate-500">{TRIGGER_LABEL[w.trigger]} · {w.stages.length} giai đoạn</p>
                 </li>
               ))}
             </ul>

@@ -9,7 +9,7 @@ const NAV = [
   { to: '/teams', label: 'Đội nhóm', icon: Users },
   { to: '/agents', label: 'Agents', icon: Bot },
   { to: '/tasks', label: 'Công việc', icon: ClipboardList },
-  { to: '/workflows', label: 'Workflows', icon: Workflow },
+  { to: '/workflows', label: 'Quy trình', icon: Workflow },
   { to: '/activity', label: 'Nhật ký', icon: Activity },
 ]
 

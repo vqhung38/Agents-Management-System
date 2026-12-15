@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Task, TaskPriority, TaskStatus } from '@/types'
 import { Button, Field, Input, Modal, Select, Textarea } from '@/components/ui'
 import { TASK_PRIORITY, TASK_STATUS, TASK_STATUS_ORDER } from '@/lib/constants'
 import { now, uid } from '@/lib/utils'
 import { useStore } from '@/store/AppStore'
+import { TaskRunPanel, WorkflowPicker } from '@/components/workflow/TaskRunPanel'
 
 export function TaskFormModal({ open, onClose, task, defaults }: {
   open: boolean
@@ -26,6 +27,12 @@ export function TaskFormModal({ open, onClose, task, defaults }: {
         ...defaults,
       },
   )
+  const [workflowId, setWorkflowId] = useState('')
+  // Đồng bộ các trường do quy trình điều khiển (trạng thái, người phụ trách) từ store vào form
+  const live = task ? state.tasks.find((t) => t.id === task.id) : undefined
+  useEffect(() => {
+    if (live) setForm((f) => ({ ...f, run: live.run, status: live.status, assigneeId: live.assigneeId }))
+  }, [live?.run, live?.status, live?.assigneeId]) // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof Task>(k: K, v: Task[K]) => setForm((f) => ({ ...f, [k]: v }))
   // Chỉ cho phép giao task cho agent thuộc team đã chọn (nếu có)
   const assignable = form.teamId ? state.agents.filter((a) => a.teamId === form.teamId) : state.agents
@@ -33,6 +40,7 @@ export function TaskFormModal({ open, onClose, task, defaults }: {
   const save = () => {
     if (!form.title.trim()) return
     dispatch({ type: 'task/upsert', task: { ...form, title: form.title.trim() } })
+    if (!task && workflowId) dispatch({ type: 'run/start', taskId: form.id, workflowId })
     onClose()
   }
   const remove = () => {
@@ -46,6 +54,7 @@ export function TaskFormModal({ open, onClose, task, defaults }: {
     <Modal
       open={open}
       onClose={onClose}
+      wide={!!task}
       title={task ? 'Chi tiết công việc' : 'Tạo công việc mới'}
       footer={
         <>
@@ -93,6 +102,16 @@ export function TaskFormModal({ open, onClose, task, defaults }: {
             </Select>
           </Field>
         </div>
+        {task ? (
+          <div className="border-t border-slate-100 pt-4">
+            <p className="mb-3 text-sm font-semibold text-slate-900">Quy trình</p>
+            <TaskRunPanel taskId={task.id} />
+          </div>
+        ) : (
+          <Field label="Quy trình (tuỳ chọn)" hint="Chọn quy trình để hệ thống tự giao việc cho agent phù hợp và đưa qua các cổng PM.">
+            <WorkflowPicker value={workflowId} onChange={setWorkflowId} teamId={form.teamId} />
+          </Field>
+        )}
       </div>
     </Modal>
   )

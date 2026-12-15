@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import type { Agent, AgentStatus, Task, Team } from '@/types'
 import { Avatar, Badge } from '@/components/ui'
-import { AGENT_STATUS, TASK_PRIORITY, TEAM_COLORS } from '@/lib/constants'
+import { AGENT_STATUS, RUN_STATUS, TASK_PRIORITY, TEAM_COLORS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
-import { useLookups } from '@/store/AppStore'
+import { useLookups, useStore } from '@/store/AppStore'
 
 export function StatusBadge({ status }: { status: AgentStatus }) {
   const s = AGENT_STATUS[status]
@@ -38,6 +38,10 @@ export function AgentChip({ agent }: { agent?: Agent | null }) {
 
 export function TaskCard({ task, onClick, showTeam = true }: { task: Task; onClick?: () => void; showTeam?: boolean }) {
   const { teamById, agentById } = useLookups()
+  const { state } = useStore()
+  const run = task.run
+  const wf = run ? state.workflows.find((w) => w.id === run.workflowId) : null
+  const stage = wf && run && run.status !== 'completed' ? wf.stages[run.stageIndex] : null
   return (
     <div
       role="button"
@@ -50,6 +54,12 @@ export function TaskCard({ task, onClick, showTeam = true }: { task: Task; onCli
         <p className="text-sm font-medium text-slate-900">{task.title}</p>
         <Badge className={TASK_PRIORITY[task.priority].badge}>{TASK_PRIORITY[task.priority].label}</Badge>
       </div>
+      {run && wf && run.status !== 'cancelled' && (
+        <div className="mb-2 flex items-center gap-1.5 text-[11px]">
+          <Badge className={RUN_STATUS[run.status].badge}>{RUN_STATUS[run.status].label}</Badge>
+          <span className="truncate text-slate-500">{stage?.name ?? wf.name}</span>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-2">
         {showTeam ? <TeamTag team={task.teamId ? teamById.get(task.teamId) : null} /> : <span />}
         <AgentChip agent={task.assigneeId ? agentById.get(task.assigneeId) : null} />
