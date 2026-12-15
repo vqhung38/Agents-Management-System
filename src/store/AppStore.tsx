@@ -8,7 +8,8 @@ import { reducer, type Action } from './reducer'
  * Khi có backend, thay phần load/save bằng API calls (hoặc React Query)
  * mà không cần đổi các component.
  */
-const STORAGE_KEY = 'ams:state:v1'
+// Tăng version khi đổi cấu trúc dữ liệu để bỏ dữ liệu cũ không tương thích
+const STORAGE_KEY = 'ams:state:v2'
 
 function load(): AppState {
   try {

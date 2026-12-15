@@ -12,13 +12,13 @@ npm run dev        # http://localhost:5173
 npm run build      # type-check + build production
 ```
 
-Stack: React 19, TypeScript, Vite, Tailwind CSS v4, React Router, lucide-react.
+Stack: React 19, TypeScript, Vite, Tailwind CSS v4, React Router, lucide-react, three.js (React Three Fiber + drei) cho không gian 3D.
 
 ## Tính năng hiện có
 
 | Màn hình | Đường dẫn | Chức năng |
 |---|---|---|
-| Tổng quan | `/` | Thống kê, cảnh báo agent lỗi, tổng quan team, trạng thái agent, tiến độ task, hoạt động gần đây |
+| Tổng quan | `/` | **Không gian dự án 3D** (PM đứng đầu, 6 vị trí agent bên dưới; xoay/zoom, bấm để xem chi tiết và đổi agent đảm nhận), thống kê, cảnh báo agent lỗi, tổng quan team, trạng thái agent, tiến độ task, hoạt động gần đây |
 | Đội nhóm | `/teams` | Danh sách team, tạo team |
 | Chi tiết team | `/teams/:id` | Sửa/xoá team, thêm/gỡ thành viên, chọn lead, task và workflow của team |
 | Agents | `/agents` | Bảng agents, tìm kiếm, lọc theo trạng thái/team, tạo agent |
@@ -44,12 +44,14 @@ src/
 │   ├── ui/           # Button, Card, Badge, Modal, Input, Select, EmptyState...
 │   ├── shared/       # StatusBadge, TeamTag, AgentChip, TaskCard
 │   ├── forms/        # Modal tạo/sửa Team, Agent, Task
+│   ├── office/       # Không gian dự án 3D: OfficeScene (three.js), OfficePanel, ProjectSpace
 │   └── layout/       # Sidebar + Topbar
 └── pages/            # Mỗi màn hình một file
 ```
 
 ## Mô hình dữ liệu
 
+- **Office** — không gian dự án: `projectName` và `seats` gồm 7 vị trí — `pm` (Product Manager, đứng đầu) và 6 vai trò của đội: Phân tích, Thiết kế, Lập trình, Kiến trúc/Database, Kiểm thử, Tài liệu. Mỗi vị trí gán tối đa 1 agent, mỗi agent chỉ ngồi 1 vị trí.
 - **Team** — có màu nhận diện và một *lead agent*.
 - **Agent** — thuộc tối đa một team (`teamId`), có model, trạng thái (`active | busy | idle | offline | error`), tools, system prompt.
 - **Task** — trạng thái Kanban (`backlog → todo → in_progress → review → done`), độ ưu tiên, team và agent được giao.

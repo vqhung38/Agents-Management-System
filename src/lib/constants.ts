@@ -1,11 +1,11 @@
-import type { AgentStatus, TaskPriority, TaskStatus, TeamColor } from '@/types'
+import type { AgentStatus, SeatRole, TaskPriority, TaskStatus, TeamColor } from '@/types'
 
-export const AGENT_STATUS: Record<AgentStatus, { label: string; dot: string; badge: string }> = {
-  active: { label: 'Hoạt động', dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' },
-  busy: { label: 'Đang bận', dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 ring-amber-600/20' },
-  idle: { label: 'Rảnh', dot: 'bg-sky-500', badge: 'bg-sky-50 text-sky-700 ring-sky-600/20' },
-  offline: { label: 'Offline', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-600 ring-slate-500/20' },
-  error: { label: 'Lỗi', dot: 'bg-rose-500', badge: 'bg-rose-50 text-rose-700 ring-rose-600/20' },
+export const AGENT_STATUS: Record<AgentStatus, { label: string; dot: string; badge: string; hex: string }> = {
+  active: { label: 'Hoạt động', dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', hex: '#10b981' },
+  busy: { label: 'Đang bận', dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 ring-amber-600/20', hex: '#f59e0b' },
+  idle: { label: 'Rảnh', dot: 'bg-sky-500', badge: 'bg-sky-50 text-sky-700 ring-sky-600/20', hex: '#0ea5e9' },
+  offline: { label: 'Offline', dot: 'bg-slate-400', badge: 'bg-slate-100 text-slate-600 ring-slate-500/20', hex: '#94a3b8' },
+  error: { label: 'Lỗi', dot: 'bg-rose-500', badge: 'bg-rose-50 text-rose-700 ring-rose-600/20', hex: '#f43f5e' },
 }
 
 export const TASK_STATUS: Record<TaskStatus, { label: string; color: string }> = {
@@ -45,3 +45,15 @@ export const TRIGGER_LABEL = {
   webhook: 'Webhook',
   event: 'Sự kiện',
 } as const
+
+/** Định nghĩa các vị trí trong không gian dự án 3D */
+export const SEAT_ROLES: Record<SeatRole, { label: string; title: string; hex: string; description: string }> = {
+  pm: { label: 'Product Manager', title: 'Quản lý sản phẩm', hex: '#6366f1', description: 'Đứng đầu dự án: định hướng sản phẩm, ưu tiên backlog, điều phối toàn bộ đội agents.' },
+  analysis: { label: 'Phân tích', title: 'Business Analyst', hex: '#0ea5e9', description: 'Thu thập & phân tích yêu cầu, viết user story và tiêu chí chấp nhận.' },
+  design: { label: 'Thiết kế', title: 'UI/UX Designer', hex: '#ec4899', description: 'Thiết kế luồng người dùng, wireframe và giao diện.' },
+  development: { label: 'Lập trình', title: 'Software Engineer', hex: '#10b981', description: 'Hiện thực tính năng, viết code frontend và backend.' },
+  architecture: { label: 'Kiến trúc / Database', title: 'Solution Architect', hex: '#f59e0b', description: 'Thiết kế kiến trúc hệ thống, mô hình dữ liệu và database.' },
+  testing: { label: 'Kiểm thử', title: 'QA Engineer', hex: '#ef4444', description: 'Viết test case, kiểm thử tự động và báo cáo lỗi.' },
+  documentation: { label: 'Tài liệu', title: 'Technical Writer', hex: '#8b5cf6', description: 'Viết tài liệu kỹ thuật, hướng dẫn sử dụng và release notes.' },
+}
+export const TEAM_SEAT_ORDER: SeatRole[] = ['analysis', 'design', 'development', 'architecture', 'testing', 'documentation']

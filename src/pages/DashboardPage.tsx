@@ -6,6 +6,7 @@ import { TeamTag } from '@/components/shared'
 import { AGENT_STATUS, TASK_STATUS, TASK_STATUS_ORDER, TEAM_COLORS } from '@/lib/constants'
 import { cn, timeAgo } from '@/lib/utils'
 import { useLookups, useStore } from '@/store/AppStore'
+import { ProjectSpace } from '@/components/office/ProjectSpace'
 
 function Stat({ label, value, icon, hint, tone }: { label: string; value: number | string; icon: React.ReactNode; hint?: string; tone: string }) {
   return (
@@ -33,7 +34,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Tổng quan" description="Tình trạng chung của toàn bộ đội nhóm agents." />
+      <PageHeader title="Tổng quan" description={`Dự án ${state.office.projectName} — Product Manager dẫn dắt đội ngũ AI Agents.`} />
 
       {errors.length > 0 && (
         <div className="mb-6 flex items-start gap-3 rounded-xl bg-rose-50 p-4 ring-1 ring-rose-200">
@@ -52,7 +53,9 @@ export function DashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <ProjectSpace />
+
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Đội nhóm" value={teams.length} icon={<Users size={18} />} tone="bg-indigo-50 text-indigo-600" />
         <Stat label="Agents" value={agents.length} hint={`${online} đang online`} icon={<Bot size={18} />} tone="bg-emerald-50 text-emerald-600" />
         <Stat label="Công việc mở" value={openTasks} icon={<ClipboardList size={18} />} tone="bg-amber-50 text-amber-600" />

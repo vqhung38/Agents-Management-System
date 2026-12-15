@@ -71,7 +71,17 @@ export interface Activity {
   timestamp: string
 }
 
+/** Các vị trí trong không gian dự án: PM đứng đầu, bên dưới là 6 vai trò của đội AI Agents */
+export type SeatRole = 'pm' | 'analysis' | 'design' | 'development' | 'architecture' | 'testing' | 'documentation'
+
+export interface Office {
+  projectName: string
+  /** Mỗi vị trí gán cho tối đa 1 agent; một agent chỉ ngồi 1 vị trí */
+  seats: Record<SeatRole, ID | null>
+}
+
 export interface AppState {
+  office: Office
   teams: Team[]
   agents: Agent[]
   tasks: Task[]

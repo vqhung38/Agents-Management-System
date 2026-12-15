@@ -5,13 +5,33 @@ const d = (daysAgo: number, hoursAgo = 0) =>
 
 /** Dữ liệu mẫu — sẽ được thay bằng API thật ở giai đoạn sau */
 export const mockState: AppState = {
+  office: {
+    projectName: 'Agent Hub v1.0',
+    seats: {
+      pm: 'agent_orion',
+      analysis: 'agent_lens',
+      design: 'agent_muse',
+      development: 'agent_codex',
+      architecture: 'agent_vault',
+      testing: 'agent_probe',
+      documentation: 'agent_scribe',
+    },
+  },
   teams: [
+    { id: 'team_product', name: 'Product Squad', description: 'Đội dự án chính: PM dẫn dắt các agent phân tích, thiết kế, lập trình, kiến trúc, kiểm thử và tài liệu.', color: 'violet', leadAgentId: 'agent_orion', createdAt: d(40) },
     { id: 'team_research', name: 'Research Team', description: 'Nghiên cứu thị trường, tổng hợp tài liệu và phân tích đối thủ.', color: 'indigo', leadAgentId: 'agent_atlas', createdAt: d(30) },
     { id: 'team_dev', name: 'Engineering Team', description: 'Viết code, review PR, sửa bug và triển khai.', color: 'emerald', leadAgentId: 'agent_forge', createdAt: d(25) },
     { id: 'team_support', name: 'Customer Support', description: 'Trả lời khách hàng, phân loại ticket và escalate.', color: 'amber', leadAgentId: 'agent_echo', createdAt: d(20) },
     { id: 'team_content', name: 'Content & Marketing', description: 'Sản xuất nội dung, SEO và lên lịch đăng bài.', color: 'rose', leadAgentId: null, createdAt: d(8) },
   ],
   agents: [
+    { id: 'agent_orion', name: 'Orion', role: 'Product Manager', model: 'claude-opus-5-5', status: 'active', teamId: 'team_product', description: 'Định hướng sản phẩm, ưu tiên backlog và điều phối đội agents.', systemPrompt: 'Bạn là Product Manager của dự án...', tools: ['slack', 'calendar', 'file_system'], stats: { tasksCompleted: 74, successRate: 95 }, createdAt: d(40) },
+    { id: 'agent_lens', name: 'Lens', role: 'Business Analyst', model: 'claude-sonnet-5-5', status: 'active', teamId: 'team_product', description: 'Phân tích yêu cầu, viết user story.', systemPrompt: '', tools: ['web_search', 'file_system'], stats: { tasksCompleted: 58, successRate: 93 }, createdAt: d(39) },
+    { id: 'agent_muse', name: 'Muse', role: 'UI/UX Designer', model: 'claude-sonnet-5-5', status: 'busy', teamId: 'team_product', description: 'Thiết kế wireframe và giao diện.', systemPrompt: '', tools: ['browser', 'file_system'], stats: { tasksCompleted: 41, successRate: 92 }, createdAt: d(39) },
+    { id: 'agent_codex', name: 'Codex', role: 'Software Engineer', model: 'claude-opus-5-5', status: 'busy', teamId: 'team_product', description: 'Hiện thực tính năng frontend & backend.', systemPrompt: '', tools: ['github', 'code_exec', 'file_system'], stats: { tasksCompleted: 133, successRate: 94 }, createdAt: d(38) },
+    { id: 'agent_vault', name: 'Vault', role: 'Solution Architect', model: 'claude-opus-5-5', status: 'idle', teamId: 'team_product', description: 'Kiến trúc hệ thống và thiết kế database.', systemPrompt: '', tools: ['database', 'github'], stats: { tasksCompleted: 37, successRate: 97 }, createdAt: d(38) },
+    { id: 'agent_probe', name: 'Probe', role: 'QA Engineer', model: 'claude-sonnet-5-5', status: 'active', teamId: 'team_product', description: 'Kiểm thử tự động và báo cáo lỗi.', systemPrompt: '', tools: ['code_exec', 'browser', 'github'], stats: { tasksCompleted: 96, successRate: 90 }, createdAt: d(37) },
+    { id: 'agent_scribe', name: 'Scribe', role: 'Technical Writer', model: 'claude-haiku-5-5', status: 'idle', teamId: 'team_product', description: 'Viết tài liệu kỹ thuật và hướng dẫn.', systemPrompt: '', tools: ['file_system', 'github'], stats: { tasksCompleted: 29, successRate: 96 }, createdAt: d(37) },
     { id: 'agent_atlas', name: 'Atlas', role: 'Research Lead', model: 'claude-opus-5-5', status: 'active', teamId: 'team_research', description: 'Điều phối nghiên cứu và tổng hợp báo cáo.', systemPrompt: 'Bạn là trưởng nhóm nghiên cứu...', tools: ['web_search', 'browser', 'file_system'], stats: { tasksCompleted: 128, successRate: 96 }, createdAt: d(30) },
     { id: 'agent_scout', name: 'Scout', role: 'Web Researcher', model: 'claude-sonnet-5-5', status: 'busy', teamId: 'team_research', description: 'Tìm kiếm và trích xuất thông tin từ web.', systemPrompt: '', tools: ['web_search', 'browser'], stats: { tasksCompleted: 342, successRate: 91 }, createdAt: d(29) },
     { id: 'agent_sage', name: 'Sage', role: 'Data Analyst', model: 'claude-sonnet-5-5', status: 'idle', teamId: 'team_research', description: 'Phân tích dữ liệu và trực quan hoá.', systemPrompt: '', tools: ['code_exec', 'database'], stats: { tasksCompleted: 87, successRate: 94 }, createdAt: d(27) },
@@ -24,6 +44,13 @@ export const mockState: AppState = {
     { id: 'agent_nova', name: 'Nova', role: 'Generalist', model: 'claude-haiku-5-5', status: 'offline', teamId: null, description: 'Agent dự phòng, chưa được phân công.', systemPrompt: '', tools: [], stats: { tasksCompleted: 0, successRate: 0 }, createdAt: d(2) },
   ],
   tasks: [
+    { id: 'task_p1', title: 'Chốt phạm vi MVP', description: '', status: 'in_progress', priority: 'high', teamId: 'team_product', assigneeId: 'agent_orion', createdAt: d(2) },
+    { id: 'task_p2', title: 'Viết user story module Team', description: '', status: 'review', priority: 'medium', teamId: 'team_product', assigneeId: 'agent_lens', createdAt: d(3) },
+    { id: 'task_p3', title: 'Thiết kế màn hình không gian 3D', description: '', status: 'in_progress', priority: 'high', teamId: 'team_product', assigneeId: 'agent_muse', createdAt: d(1) },
+    { id: 'task_p4', title: 'Xây dựng API quản lý agent', description: '', status: 'in_progress', priority: 'urgent', teamId: 'team_product', assigneeId: 'agent_codex', createdAt: d(1) },
+    { id: 'task_p5', title: 'Thiết kế schema database', description: '', status: 'todo', priority: 'high', teamId: 'team_product', assigneeId: 'agent_vault', createdAt: d(2) },
+    { id: 'task_p6', title: 'Test case cho luồng giao việc', description: '', status: 'todo', priority: 'medium', teamId: 'team_product', assigneeId: 'agent_probe', createdAt: d(1) },
+    { id: 'task_p7', title: 'Tài liệu hướng dẫn cài đặt', description: '', status: 'backlog', priority: 'low', teamId: 'team_product', assigneeId: 'agent_scribe', createdAt: d(4) },
     { id: 'task_1', title: 'Phân tích 5 đối thủ cạnh tranh', description: '', status: 'in_progress', priority: 'high', teamId: 'team_research', assigneeId: 'agent_scout', createdAt: d(3) },
     { id: 'task_2', title: 'Báo cáo xu hướng AI Q4', description: '', status: 'review', priority: 'medium', teamId: 'team_research', assigneeId: 'agent_atlas', createdAt: d(5) },
     { id: 'task_3', title: 'Dashboard số liệu người dùng', description: '', status: 'todo', priority: 'medium', teamId: 'team_research', assigneeId: 'agent_sage', createdAt: d(1) },

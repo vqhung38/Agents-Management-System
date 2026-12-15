@@ -1,4 +1,5 @@
-import type { Agent, AppState, Activity, ActivityKind, ID, Task, Team, Workflow } from '@/types'
+import type { Agent, AppState, Activity, ActivityKind, ID, SeatRole, Task, Team, Workflow } from '@/types'
+import { SEAT_ROLES } from '@/lib/constants'
 import { now, uid } from '@/lib/utils'
 
 export type Action =
@@ -12,6 +13,7 @@ export type Action =
   | { type: 'workflow/upsert'; workflow: Workflow }
   | { type: 'workflow/delete'; id: ID }
   | { type: 'workflow/toggle'; id: ID }
+  | { type: 'office/assign'; role: SeatRole; agentId: ID | null }
   | { type: 'state/reset'; state: AppState }
 
 const upsert = <T extends { id: ID }>(list: T[], item: T) =>
@@ -19,6 +21,12 @@ const upsert = <T extends { id: ID }>(list: T[], item: T) =>
 
 const log = (state: AppState, kind: ActivityKind, message: string): Activity[] =>
   [{ id: uid('act'), kind, message, timestamp: now() }, ...state.activities].slice(0, 200)
+
+function clearAgentFromSeats(seats: AppState['office']['seats'], agentId: ID) {
+  const next = { ...seats }
+  for (const k of Object.keys(next) as SeatRole[]) if (next[k] === agentId) next[k] = null
+  return next
+}
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -56,6 +64,7 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         agents: state.agents.filter((a) => a.id !== action.id),
         teams: state.teams.map((t) => (t.leadAgentId === action.id ? { ...t, leadAgentId: null } : t)),
+        office: { ...state.office, seats: clearAgentFromSeats(state.office.seats, action.id) },
         tasks: state.tasks.map((t) => (t.assigneeId === action.id ? { ...t, assigneeId: null } : t)),
         workflows: state.workflows.map((w) => ({
           ...w,
@@ -108,6 +117,18 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         workflows: state.workflows.map((w) => (w.id === action.id ? { ...w, enabled: !w.enabled } : w)),
         activities: log(state, 'workflow', `Workflow "${wf.name}" ${wf.enabled ? 'tạm dừng' : 'được bật'}`),
+      }
+    }
+    case 'office/assign': {
+      const agent = action.agentId ? state.agents.find((a) => a.id === action.agentId) : null
+      // Một agent chỉ ngồi một vị trí: gỡ khỏi vị trí cũ trước khi gán
+      const seats = action.agentId ? clearAgentFromSeats(state.office.seats, action.agentId) : { ...state.office.seats }
+      seats[action.role] = action.agentId
+      const label = SEAT_ROLES[action.role].label
+      return {
+        ...state,
+        office: { ...state.office, seats },
+        activities: log(state, 'agent', agent ? `${agent.name} được xếp vào vị trí ${label}` : `Vị trí ${label} để trống`),
       }
     }
     case 'state/reset':
